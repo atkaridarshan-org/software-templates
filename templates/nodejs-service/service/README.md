@@ -42,4 +42,5 @@ Which version runs where is decided in `platform-gitops`, under `apps/${{ values
 
 - No dependencies: it uses Node's own HTTP server and test runner. Add a framework when the service needs one.
 - The image runs as uid 1000 and starts `node` directly, so it receives SIGTERM and stops quickly.
+- Logs are JSON lines in the [org's log format](https://github.com/atkaridarshan-org/.github/blob/main/docs/logging.md), so the shared dashboards work without extra setup. Health checks are not logged.
 - `catalog-info.yaml` puts the service in the developer portal, and `docs/` becomes its Docs tab.
