@@ -1,0 +1,178 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: new-project
+  title: New project
+  description: Opens the pull requests that give a team its own namespaces, delivery pipeline and place in the portal
+  tags: [project]
+spec:
+  owner: platform-team
+  type: project
+
+  parameters:
+    - title: About the project
+      description: A project is a group of services with one owning team. Create the GitHub team `<name>-team` first and wait until the portal shows it, which takes up to 30 minutes.
+      required: [name, title, description]
+      properties:
+        name:
+          title: Name
+          description: Every repo, namespace and address of the project starts with it, so it cannot be changed later. For example "shop".
+          type: string
+          # One word, and not the name of a namespace or project the platform uses itself
+          pattern: "^(?!(argocd|backstage|default|gateway|kargo|kyverno|logging|monitoring|platform|true|false|null)$)[a-z][a-z0-9]{2,19}$"
+          ui:autofocus: true
+          ui:options:
+            patternErrorMessage: Use 3 to 20 lowercase letters and digits, starting with a letter. Names the platform uses itself, such as "platform", are taken.
+        title:
+          title: Title
+          description: The name people read, for example "Shop"
+          type: string
+          maxLength: 40
+          pattern: "^[A-Za-z][A-Za-z0-9 -]*$"
+          ui:options:
+            patternErrorMessage: Use letters, digits, spaces and hyphens, starting with a letter
+        description:
+          title: Description
+          description: One sentence, shown in the portal
+          type: string
+          minLength: 5
+          maxLength: 150
+          pattern: "^[A-Za-z0-9][A-Za-z0-9 ,.()/-]*$"
+          ui:options:
+            patternErrorMessage: Use letters, digits, spaces and , . ( ) / - only
+
+  steps:
+    - id: team
+      name: Check that the team exists
+      action: catalog:fetch
+      input:
+        entityRef: group:default/${{ parameters.name }}-team
+
+    - id: appproject
+      name: Write the Argo CD project
+      action: fetch:template:file
+      input:
+        url: ./gitops/bootstrap/project.yaml
+        targetPath: ./gitops/bootstrap/project-${{ parameters.name }}.yaml
+        values:
+          name: ${{ parameters.name }}
+          title: ${{ parameters.title }}
+
+    - id: namespaces
+      name: Write the namespaces
+      action: fetch:template:file
+      input:
+        url: ./gitops/platform/namespaces/project.yaml
+        targetPath: ./gitops/platform/namespaces/${{ parameters.name }}.yaml
+        values:
+          name: ${{ parameters.name }}
+
+    - id: delivery
+      name: Write the Kargo project
+      action: fetch:template:file
+      input:
+        url: ./gitops/platform/delivery/project.yaml
+        targetPath: ./gitops/platform/delivery/${{ parameters.name }}.yaml
+        values:
+          name: ${{ parameters.name }}
+
+    - id: gateway
+      name: Read the gateway
+      action: fetch:plain:file
+      input:
+        url: https://github.com/atkaridarshan-org/platform-gitops/blob/main/platform/gateway/gateway.yaml
+        targetPath: ./gitops/platform/gateway/gateway.yaml
+
+    - id: routes
+      name: Let the project publish addresses
+      action: file:insert
+      input:
+        path: gitops/platform/gateway/gateway.yaml
+        after: "values: [argocd, kargo,"
+        text: " ${{ parameters.name }}-dev, ${{ parameters.name }}-staging, ${{ parameters.name }}-prod,"
+
+    - id: codeowners
+      name: Read the code owners
+      action: fetch:plain:file
+      input:
+        url: https://github.com/atkaridarshan-org/platform-gitops/blob/main/.github/CODEOWNERS
+        targetPath: ./gitops/.github/CODEOWNERS
+
+    - id: owners
+      name: Make the team an owner of its deployments
+      action: file:insert
+      input:
+        path: gitops/.github/CODEOWNERS
+        after: "* @atkaridarshan-org/platform-team\n"
+        text: "/apps/${{ parameters.name }}/ @atkaridarshan-org/${{ parameters.name }}-team @atkaridarshan-org/platform-team\n"
+
+    - id: catalog
+      name: Read the catalog
+      action: fetch:plain:file
+      input:
+        url: https://github.com/atkaridarshan-org/.github/blob/main/catalog-info.yaml
+        targetPath: ./catalog/catalog-info.yaml
+
+    - id: system
+      name: Add the project to the catalog
+      action: file:insert
+      input:
+        path: catalog/catalog-info.yaml
+        after: "  type: platform\n  owner: platform-team\n"
+        text: |
+          ---
+          apiVersion: backstage.io/v1alpha1
+          kind: System
+          metadata:
+            name: ${{ parameters.name }}
+            title: ${{ parameters.title }}
+            description: "${{ parameters.description }}"
+          spec:
+            type: project # lets the portal's templates offer it
+            owner: ${{ parameters.name }}-team
+
+    - id: setup
+      name: Open the pull request that sets it up
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=atkaridarshan-org&repo=platform-gitops
+        branchName: add-project-${{ parameters.name }}
+        title: "feat: add the project ${{ parameters.name }}"
+        description: |
+          Sets up the project `${{ parameters.name }}`: three namespaces with their limits and network rules, an Argo CD project, a Kargo project, and the right to publish addresses. Created by the "New project" template.
+
+          Before merging, give the team `${{ parameters.name }}-team` **write** access to this repo. GitHub ignores a code owner without it.
+
+          After merging, put Kargo's Git credentials in the namespace `${{ parameters.name }}`, as described in `docs/add-a-project.md`.
+        sourcePath: ./gitops
+
+    - id: list
+      name: Open the pull request that adds it to the portal
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=atkaridarshan-org&repo=.github
+        branchName: add-project-${{ parameters.name }}
+        title: "feat: add the project ${{ parameters.name }}"
+        description: |
+          Adds `${{ parameters.name }}` to the catalog, so the templates offer it. Created by the "New project" template.
+
+          Merge this last: once it is merged, people can create services in the project, which needs the [setup](${{ steps.setup.output.remoteUrl }}) to be finished.
+        sourcePath: ./catalog
+
+  output:
+    links:
+      - title: Pull request that sets it up
+        icon: github
+        url: ${{ steps.setup.output.remoteUrl }}
+      - title: Pull request that adds it to the portal
+        icon: github
+        url: ${{ steps.list.output.remoteUrl }}
+    text:
+      - title: What to do next
+        content: |
+          Nothing is set up yet. `platform-team` does the following, in this order:
+
+          1. Give the team `${{ parameters.name }}-team` **write** access to `platform-gitops`.
+          2. Merge the pull request that sets the project up.
+          3. Put Kargo's Git credentials in the new namespace `${{ parameters.name }}`. Step 3 of `docs/add-a-project.md` in `platform-gitops` has the command.
+          4. Merge the pull request that adds it to the portal. After up to 30 minutes, **New Node.js service** offers the project.

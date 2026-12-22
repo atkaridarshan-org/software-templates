@@ -6,6 +6,7 @@ metadata:
   description: Golden-path templates
 spec:
   targets:
+    - ./new-project/template.yaml
     - ./nodejs-service/template.yaml
     - ./add-environment/template.yaml
     - ./retire-service/template.yaml

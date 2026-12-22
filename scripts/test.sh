@@ -7,10 +7,11 @@ trap 'rm -rf "$work"' EXIT
 template=templates/nodejs-service
 cp -R "$template/service" "$template/gitops" "$template/delivery" "$template/registry" "$work"
 cp templates/add-environment/delivery/* "$work/delivery"
+cp -R templates/new-project/gitops "$work/project"
 
 # shortcut: replaces plain values and keeps the content of every if block, use the portal's own renderer when a template needs more
 find "$work" -type f -exec perl -pi -e '
-  BEGIN { %v = (name => "sample-orders", project => "sample", description => "Takes orders", registry => "registry.example.com/platform", domain => "example.com", tag => "main-0123456", subject => "repo:org\@1/sample-orders\@2") }
+  BEGIN { %v = (name => "sample-orders", project => "sample", title => "Sample", description => "Takes orders", registry => "registry.example.com/platform", domain => "example.com", tag => "main-0123456", subject => "repo:org\@1/sample-orders\@2") }
   $_ = "" if /^\{%.*%\}$/;
   s/\$\{\{ values\.(\w+) \}\}/$v{$1} \/\/ die "unknown value $1"/ge;
 ' {} +
@@ -33,6 +34,17 @@ yq -e '.repo == "repo:org@1/sample-orders@2"' "$work/registry/image.yaml"
 for env in dev staging prod; do
   stage=$(yq -r 'select(.kind == "Stage") | .metadata.namespace + "/" + .metadata.name' "$work/delivery/$env.yaml")
   [[ "$stage" == "sample/sample-orders-$env" ]] || { echo "Wrong stage in $env.yaml: $stage" >&2; exit 1; }
+done
+
+echo "Project"
+# Nothing may land outside the project's own names, or it would change another project
+for file in "$work"/project/*/project.yaml "$work"/project/platform/*/project.yaml; do
+  names=$(yq -r 'select(.kind | test("Namespace|Project$|ProjectConfig")) | .metadata.name' "$file" | grep -vx -e --- | sort -u)
+  # without names, the empty line does not match either
+  if grep -qvE '^sample-orders(-(dev|staging|prod))?$' <<<"$names"; then echo "Wrong names in $file: $names" >&2; exit 1; fi
+done
+for env in dev staging prod; do
+  yq -e "select(.kind == \"NetworkPolicy\" and .metadata.namespace == \"sample-orders-$env\" and .metadata.name == \"web-from-load-balancer\") | .kind" "$work/project/platform/namespaces/project.yaml"
 done
 
 echo "Every template is listed in templates/all.yaml"
