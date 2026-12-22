@@ -19,6 +19,8 @@ npm test
 | `GET` | `/` | Name and running version |
 | `GET` | `/healthz` | `200` while the process is up (liveness and readiness probes) |
 
+`docs/openapi.yaml` describes the API and is shown in the portal. Change it together with `src/app.js`.
+
 ## Configuration
 
 | Variable | Default | Meaning |

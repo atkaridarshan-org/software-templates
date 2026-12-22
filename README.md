@@ -8,7 +8,7 @@ Owned by `platform-team` and shared by every project in `atkaridarshan-org`.
 
 | Template | Creates |
 |---|---|
-| [New Node.js service](templates/nodejs-service) | A public repo with a small HTTP service, tests, Dockerfile, CI, docs and `catalog-info.yaml`; pull requests that add its image repository to `infra-live` and deploy it to dev through `platform-gitops`; an entry in the catalog |
+| [New Node.js service](templates/nodejs-service) | A public repo with a small HTTP service, tests, Dockerfile, CI, docs, an API description and `catalog-info.yaml`; pull requests that add its image repository to `infra-live` and deploy it to dev through `platform-gitops`; an entry in the catalog |
 | [Add an environment](templates/add-environment) | A pull request that brings a service to staging or prod, with the settings of the environment before it |
 | [Retire a service](templates/retire-service) | Pull requests that remove a service from every environment and take away its image repository |
 
