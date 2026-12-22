@@ -22,6 +22,7 @@ spec:
             allowArbitraryValues: false
             catalogFilter:
               kind: System
+              spec.type: project # not the platform itself
         component:
           title: Name
           description: What the service does, without the project name, for example "orders". The repo is called <project>-<name>.

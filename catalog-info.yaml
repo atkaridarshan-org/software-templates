@@ -10,3 +10,5 @@ spec:
   type: templates
   lifecycle: production
   owner: platform-team
+  system: platform
+  dependsOn: [component:helm-charts, component:ci-workflows]
