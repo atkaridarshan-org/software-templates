@@ -74,7 +74,7 @@ spec:
           image.tag: ${{ parameters.version }}
         valuesIfPresent:
           route.hostnames:
-            - ${{ parameters.component | parseEntityRef | pick('name') }}${{ '' if parameters.environment == 'prod' else '-staging' }}.${{ environment.parameters.platformDomain }}
+            - ${{ parameters.component | parseEntityRef | pick('name') }}${{ '' if parameters.environment == 'prod' else '-staging' }}.${{ (environment.parameters.prodDomain or environment.parameters.platformDomain) if parameters.environment == 'prod' else environment.parameters.platformDomain }}
 
     - id: delivery
       name: Write the Kargo pipeline
