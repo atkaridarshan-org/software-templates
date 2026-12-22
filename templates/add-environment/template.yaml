@@ -96,7 +96,7 @@ spec:
           2. Every Secret that `values.yaml` names exists in the namespace `${{ steps.service.output.entity.spec.system }}-${{ parameters.environment }}`. Secrets are never in Git.
           3. The settings suit this environment. For prod, consider `replicas: 2`.
 
-          Later releases follow by themselves: Kargo deploys them to staging, and opens a pull request for prod.
+          Later releases of the service and of the shared chart follow by themselves: Kargo deploys them to staging, and opens a pull request for prod.
         sourcePath: ./gitops
 
   output:

@@ -28,7 +28,7 @@ Some steps are left to people, and the result page lists them:
 
 1. `platform-team` merges the pull request on `infra-live` and applies the `registry` stack. Until then the new repo's first `publish` job fails, because it has nowhere to push.
 2. Re-run that failed job. The deployment pull request already names the image it builds.
-3. Merge the deployment pull request. From then on, Kargo deploys every merge to `main` to dev.
+3. Merge the deployment pull request. From then on, Kargo deploys every merge to `main`, and every release of the shared chart, to dev.
 
 Only dev is set up. Staging and prod run releases, so they are added after the first `vX.Y.Z` tag, with **Add an environment**.
 

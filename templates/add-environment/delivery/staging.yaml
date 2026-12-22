@@ -1,4 +1,4 @@
-# Every X.Y.Z release of ${{ values.name }} goes to staging
+# Every X.Y.Z release of ${{ values.name }}, and every chart release that dev runs, goes to staging
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Warehouse
 metadata:
@@ -25,6 +25,11 @@ spec:
         name: ${{ values.name }}-releases
       sources:
         direct: true
+    - origin:
+        kind: Warehouse
+        name: charts
+      sources:
+        stages: [${{ values.name }}-dev]
   promotionTemplate:
     spec:
       vars:

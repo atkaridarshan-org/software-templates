@@ -1,4 +1,4 @@
-# The release of ${{ values.name }} that staging runs goes to prod, once its pull request is merged
+# The release of ${{ values.name }} and the chart that staging runs go to prod, once their pull request is merged
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
 metadata:
@@ -9,6 +9,11 @@ spec:
     - origin:
         kind: Warehouse
         name: ${{ values.name }}-releases
+      sources:
+        stages: [${{ values.name }}-staging]
+    - origin:
+        kind: Warehouse
+        name: charts
       sources:
         stages: [${{ values.name }}-staging]
   promotionTemplate:

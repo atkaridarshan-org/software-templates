@@ -1,4 +1,4 @@
-# Every merge to main in ${{ values.name }} goes to dev
+# Every merge to main in ${{ values.name }} and every chart release goes to dev
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Warehouse
 metadata:
@@ -23,6 +23,11 @@ spec:
     - origin:
         kind: Warehouse
         name: ${{ values.name }}-builds
+      sources:
+        direct: true
+    - origin:
+        kind: Warehouse
+        name: charts
       sources:
         direct: true
   promotionTemplate:
