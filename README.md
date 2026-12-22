@@ -42,7 +42,7 @@ It is for services with their own Kargo pipeline, as created by the template abo
 
 Opens two pull requests and changes nothing by itself. The first stops the service, the second removes its image repository once the images are deleted. Archiving the repo and unregistering the service in the portal are left to people. A database is not touched.
 
-A project must exist first: a `System` with `type: project` in the catalog, a GitHub team `<project>-team`, and its namespaces and Argo CD project in `platform-gitops`.
+A project must exist first: a `System` with `type: project` in the catalog, a GitHub team `<project>-team`, its namespaces and Argo CD project in `platform-gitops`, and a Kargo project there with a `charts` Warehouse, like the one in `platform/delivery/bookstore.yaml`.
 
 ## What is here
 
