@@ -1,0 +1,34 @@
+# The release of ${{ values.name }} and the chart that staging runs go to prod, once their pull request is merged
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: ${{ values.name }}-prod
+  namespace: ${{ values.project }}
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: ${{ values.name }}-releases
+      sources:
+        stages: [${{ values.name }}-staging]
+    - origin:
+        kind: Warehouse
+        name: charts
+      sources:
+        stages: [${{ values.name }}-staging]
+  promotionTemplate:
+    spec:
+      vars:
+        - name: service
+          value: ${{ values.name }}
+        - name: environment
+          value: prod
+        - name: image
+          value: ${{ values.registry }}/${{ values.name }}
+        - name: pullRequest
+          value: "true"
+      steps:
+        - as: promote
+          task:
+            kind: ClusterPromotionTask
+            name: promote-service

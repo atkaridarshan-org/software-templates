@@ -8,14 +8,16 @@ Owned by `platform-team` and shared by every project in `atkaridarshan-org`.
 
 | Template | Creates |
 |---|---|
-| [New Node.js service](templates/nodejs-service) | A public repo with a small HTTP service, tests, Dockerfile, CI, docs and `catalog-info.yaml`; a pull request on `platform-gitops` that deploys it to dev; an entry in the catalog |
+| [New Node.js service](templates/nodejs-service) | A public repo with a small HTTP service, tests, Dockerfile, CI, docs and `catalog-info.yaml`; pull requests that add its image repository to `infra-live` and deploy it to dev through `platform-gitops`; an entry in the catalog |
+| [Add an environment](templates/add-environment) | A pull request that brings a service to staging or prod, with the settings of the environment before it |
+| [Retire a service](templates/retire-service) | Pull requests that remove a service from every environment and take away its image repository |
 
 ## New Node.js service
 
 ```mermaid
 flowchart LR
   form[Form in the portal] --> repo[New repo]
-  repo --> pr[Pull request on platform-gitops]
+  repo --> pr[Pull requests on infra-live and platform-gitops]
   pr --> catalog[Catalog entry]
   catalog --> manual[Steps for people]
 ```
@@ -24,15 +26,23 @@ The form asks for the project, a name, a description and whether the service get
 
 Some steps are left to people, and the result page lists them:
 
-1. `platform-team` adds the image to `infra-live/registry` and applies that stack. Until then the new repo's first `publish` job fails, because it has nowhere to push.
+1. `platform-team` merges the pull request on `infra-live` and applies the `registry` stack. Until then the new repo's first `publish` job fails, because it has nowhere to push.
 2. Re-run that failed job. The deployment pull request already names the image it builds.
-3. Allow traffic to the service in the project's network policies.
-4. Merge the deployment pull request.
-5. `platform-team` adds the image to the project's file in `platform/delivery/` in `platform-gitops`. Kargo updates only the images listed there, so until then dev stays on the first build.
+3. Merge the deployment pull request. From then on, Kargo deploys every merge to `main`, and every release of the shared chart, to dev.
 
-Only dev is set up. Staging and prod run releases, so they are added after the first `vX.Y.Z` tag.
+Only dev is set up. Staging and prod run releases, so they are added after the first `vX.Y.Z` tag, with **Add an environment**.
 
-A project must exist first: a `System` with `type: project` in the catalog, a GitHub team `<project>-team`, and its namespaces and Argo CD project in `platform-gitops`.
+## Add an environment
+
+Staging copies the settings of dev, and prod those of staging. The version, the public address and the Kargo pipeline are set for the new environment. Prod's address has no suffix: `<service>.<platform domain>`. Secrets are never in Git, so they must be created in the new namespace first.
+
+It is for services with their own Kargo pipeline, as created by the template above. The Bookstore backend and frontend share one and already run everywhere.
+
+## Retire a service
+
+Opens two pull requests and changes nothing by itself. The first stops the service, the second removes its image repository once the images are deleted. Archiving the repo and unregistering the service in the portal are left to people. A database is not touched.
+
+A project must exist first: a `System` with `type: project` in the catalog, a GitHub team `<project>-team`, its namespaces and Argo CD project in `platform-gitops`, and a Kargo project there with a `charts` Warehouse, like the one in `platform/delivery/bookstore.yaml`.
 
 ## What is here
 
@@ -41,7 +51,8 @@ A project must exist first: a `System` with `type: project` in the catalog, a Gi
 | `templates/all.yaml` | The list of templates the portal loads |
 | `templates/<name>/template.yaml` | The form and the steps |
 | `templates/<name>/service/` | The new repo's files |
-| `templates/<name>/gitops/` | The files added to `platform-gitops` |
+| `templates/<name>/gitops/`, `delivery/` | The files added to `platform-gitops` |
+| `templates/<name>/registry/` | The file added to `infra-live` |
 | `scripts/test.sh` | Fills in the templates with sample values and checks the result |
 
 In the files, `${{ values.name }}` is replaced when the template runs. The registry and the platform's domain come from the portal's settings, because this repo is public.
@@ -53,9 +64,9 @@ scripts/test.sh           # needs git, node, helm, yq and actionlint
 scripts/test.sh --image   # also builds the service's image, as CI does
 ```
 
-The script does not run the form or the steps. To try those without creating anything, open **Create**, then the menu, then **Manage Templates** in the portal and load the folder into the template editor, which does a dry run.
+Two steps, `github:repo:subject` and `yaml:update`, are defined in the `backstage` repo. The script does not run the form or the steps. To try those without creating anything, open **Create**, then the menu, then **Manage Templates** in the portal and load the folder into the template editor, which does a dry run.
 
-A merged change is live in the portal within a few minutes. It affects new services only, never existing ones.
+A merged change is live in the portal within a few minutes. It affects later runs only, never existing services.
 
 To add a template, create its folder and list it in `templates/all.yaml`.
 

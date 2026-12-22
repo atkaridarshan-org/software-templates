@@ -1,0 +1,46 @@
+# Every merge to main in ${{ values.name }} and every chart release goes to dev
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: ${{ values.name }}-builds
+  namespace: ${{ values.project }}
+spec:
+  subscriptions:
+    - image:
+        repoURL: ${{ values.registry }}/${{ values.name }}
+        imageSelectionStrategy: NewestBuild
+        allowTagsRegexes: ["^main-[0-9a-f]+$"]
+        platform: linux/amd64
+        discoveryLimit: 5
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: ${{ values.name }}-dev
+  namespace: ${{ values.project }}
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: ${{ values.name }}-builds
+      sources:
+        direct: true
+    - origin:
+        kind: Warehouse
+        name: charts
+      sources:
+        direct: true
+  promotionTemplate:
+    spec:
+      vars:
+        - name: service
+          value: ${{ values.name }}
+        - name: environment
+          value: dev
+        - name: image
+          value: ${{ values.registry }}/${{ values.name }}
+      steps:
+        - as: promote
+          task:
+            kind: ClusterPromotionTask
+            name: promote-service

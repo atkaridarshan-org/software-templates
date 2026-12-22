@@ -1,0 +1,110 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: add-environment
+  title: Add an environment
+  description: Opens a pull request that brings a service from dev to staging, or from staging to prod
+  tags: [deployment]
+spec:
+  owner: platform-team
+  type: deployment
+
+  parameters:
+    - title: What to deploy
+      required: [component, environment, version]
+      properties:
+        component:
+          title: Service
+          description: A service that has its own Kargo pipeline, like those from the "New Node.js service" template
+          type: string
+          ui:field: EntityPicker
+          ui:options:
+            allowArbitraryValues: false
+            catalogFilter:
+              kind: Component
+              spec.type: service
+        environment:
+          title: Environment
+          description: Prod needs staging first, because it runs what staging ran
+          type: string
+          enum: [staging, prod]
+          default: staging
+        version:
+          title: Version
+          description: A published release, such as 1.0.0 for the tag v1.0.0. For prod, the one staging runs.
+          type: string
+          pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+          ui:options:
+            patternErrorMessage: Use three numbers, such as 1.0.0
+
+  steps:
+    - id: service
+      name: Look up the service
+      action: catalog:fetch
+      input:
+        entityRef: ${{ parameters.component }}
+
+    - id: config
+      name: Copy the chart release
+      action: fetch:plain:file
+      input:
+        url: https://github.com/atkaridarshan-org/platform-gitops/blob/main/apps/${{ steps.service.output.entity.spec.system }}/${{ 'dev' if parameters.environment == 'staging' else 'staging' }}/${{ parameters.component | parseEntityRef | pick('name') }}/config.yaml
+        targetPath: ./gitops/apps/${{ steps.service.output.entity.spec.system }}/${{ parameters.environment }}/${{ parameters.component | parseEntityRef | pick('name') }}/config.yaml
+
+    - id: values
+      name: Copy the settings
+      action: fetch:plain:file
+      input:
+        url: https://github.com/atkaridarshan-org/platform-gitops/blob/main/apps/${{ steps.service.output.entity.spec.system }}/${{ 'dev' if parameters.environment == 'staging' else 'staging' }}/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
+        targetPath: ./gitops/apps/${{ steps.service.output.entity.spec.system }}/${{ parameters.environment }}/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
+
+    - id: adjust
+      name: Set the version and address
+      action: yaml:update
+      input:
+        path: ./gitops/apps/${{ steps.service.output.entity.spec.system }}/${{ parameters.environment }}/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
+        values:
+          image.tag: ${{ parameters.version }}
+        valuesIfPresent:
+          route.hostnames:
+            - ${{ parameters.component | parseEntityRef | pick('name') }}${{ '' if parameters.environment == 'prod' else '-staging' }}.${{ environment.parameters.platformDomain }}
+
+    - id: delivery
+      name: Write the Kargo pipeline
+      action: fetch:template:file
+      input:
+        url: ./delivery/${{ parameters.environment }}.yaml
+        targetPath: ./gitops/platform/delivery/${{ parameters.component | parseEntityRef | pick('name') }}-${{ parameters.environment }}.yaml
+        values:
+          name: ${{ parameters.component | parseEntityRef | pick('name') }}
+          project: ${{ steps.service.output.entity.spec.system }}
+          registry: ${{ environment.parameters.imageRegistry }}
+
+    - id: deploy
+      name: Open the pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=atkaridarshan-org&repo=platform-gitops
+        branchName: add-${{ parameters.component | parseEntityRef | pick('name') }}-${{ parameters.environment }}
+        title: "feat: deploy ${{ parameters.component | parseEntityRef | pick('name') }} to ${{ parameters.environment }}"
+        description: |
+          Deploys `${{ parameters.component | parseEntityRef | pick('name') }}` ${{ parameters.version }} to ${{ parameters.environment }}, with the settings of the environment before it. Created by the "Add an environment" template.
+
+          Before merging:
+
+          1. The image `${{ parameters.version }}` is published.
+          2. Every Secret that `values.yaml` names exists in the namespace `${{ steps.service.output.entity.spec.system }}-${{ parameters.environment }}`. Secrets are never in Git.
+          3. The settings suit this environment. For prod, consider `replicas: 2`.
+
+          Later releases of the service and of the shared chart follow by themselves: Kargo deploys them to staging, and opens a pull request for prod.
+        sourcePath: ./gitops
+
+  output:
+    links:
+      - title: Pull request
+        icon: github
+        url: ${{ steps.deploy.output.remoteUrl }}
+    text:
+      - title: What to do next
+        content: |
+          Nothing is deployed yet. Go through the list in the pull request, then merge it. Argo CD deploys the service within a few minutes.
