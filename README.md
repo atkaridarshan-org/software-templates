@@ -22,6 +22,8 @@ flowchart LR
   catalog --> manual[Steps for people]
 ```
 
+A project must exist first. `platform-team` sets one up once, by following `docs/add-a-project.md` in `platform-gitops`.
+
 The form asks for the project, a name, a description and whether the service gets a public address. Everything else follows from the org's conventions: the repo is `<project>-<name>`, the owner is `<project>-team`, and the image, the Helm release and the catalog entry have the same name as the repo.
 
 Some steps are left to people, and the result page lists them:
@@ -41,8 +43,6 @@ It is for services with their own Kargo pipeline, as created by the template abo
 ## Retire a service
 
 Opens two pull requests and changes nothing by itself. The first stops the service, the second removes its image repository once the images are deleted. Archiving the repo and unregistering the service in the portal are left to people. A database is not touched.
-
-A project must exist first: a `System` with `type: project` in the catalog, a GitHub team `<project>-team`, its namespaces and Argo CD project in `platform-gitops`, and a Kargo project there with a `charts` Warehouse, like the one in `platform/delivery/bookstore.yaml`.
 
 ## What is here
 
