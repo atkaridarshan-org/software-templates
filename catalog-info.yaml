@@ -1,0 +1,12 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: software-templates
+  description: Golden-path templates for new services
+  annotations:
+    github.com/project-slug: atkaridarshan-org/software-templates
+  tags: [templates]
+spec:
+  type: templates
+  lifecycle: production
+  owner: platform-team
