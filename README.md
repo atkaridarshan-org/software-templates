@@ -28,6 +28,7 @@ Some steps are left to people, and the result page lists them:
 2. Re-run that failed job. The deployment pull request already names the image it builds.
 3. Allow traffic to the service in the project's network policies.
 4. Merge the deployment pull request.
+5. `platform-team` adds the image to the project's file in `platform/delivery/` in `platform-gitops`. Kargo updates only the images listed there, so until then dev stays on the first build.
 
 Only dev is set up. Staging and prod run releases, so they are added after the first `vX.Y.Z` tag.
 

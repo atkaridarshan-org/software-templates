@@ -14,7 +14,7 @@ A new service needs a repo, CI, an image repository, a deployment, network acces
 
 **Proposed as a pull request:** the deployment in `platform-gitops`. Its CI validates the values, and a person decides when the service goes live.
 
-**Left to people:** the image repository and its push role in `infra-live`, and the network policy. The first changes AWS access and is applied from a workstation. The second is a file shared by the whole project. The template lists both on its result page and in the pull request.
+**Left to people:** the image repository and its push role in `infra-live`, the network policy, and the project's Kargo pipeline. The first changes AWS access and is applied from a workstation. The other two are files shared by the whole project. The template lists them on its result page and in the pull request.
 
 **The deployment names the image of the first commit** (`main-<short sha>`), which CI builds once the registry entry exists. No second change is needed to start the service.
 

@@ -109,6 +109,8 @@ spec:
           1. The image has an entry in `infra-live/registry`, and that stack is applied.
           2. The service's `publish` job on `main` succeeded. It fails until step 1 is done; then re-run it.
           3. The project's network policies allow traffic to the service. Namespaces refuse incoming traffic by default.
+
+          This deploys the first build. For later builds and releases to follow automatically, add the image to the project's file in `platform/delivery/`.
         sourcePath: ./gitops
         targetPath: apps/${{ parameters.system | parseEntityRef | pick('name') }}/dev/${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
 
@@ -139,3 +141,4 @@ spec:
           2. In the new repo, open **Actions**, pick the failed CI run on `main` and choose **Re-run failed jobs**.
           3. Ask for the project's network policies in `platform-gitops` to allow traffic to the service.
           4. Merge the deployment pull request. Argo CD then deploys the service to dev within a few minutes.
+          5. Ask `platform-team` to add the image to the project's file in `platform/delivery/` in `platform-gitops`. Until then, dev stays on the first build.
