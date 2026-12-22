@@ -10,7 +10,7 @@ Creating a service was a form, but bringing it to staging and prod, or removing 
 
 ## Decision
 
-**Two more templates:** "Add an environment" and "Retire a service". Both only open pull requests, so the normal review decides, and anyone in the org can start one.
+**Two more templates:** "Add an environment" and "Retire a service". Both only open pull requests, so the normal review decides, and any member of a project's team can start one.
 
 **A new environment copies the one before it.** Settings that were added since the service was created come along. Asking for them again in the form would lose some.
 
