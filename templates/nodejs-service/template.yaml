@@ -15,7 +15,7 @@ spec:
       properties:
         system:
           title: Project
-          description: An existing project. Its team, <project>-team, will own the service.
+          description: An existing project. Its team, `<project>-team`, will own the service.
           type: string
           ui:field: EntityPicker
           ui:options:
@@ -25,7 +25,7 @@ spec:
               spec.type: project # not the platform itself
         component:
           title: Name
-          description: What the service does, without the project name, for example "orders". The repo is called <project>-<name>.
+          description: What the service does, without the project name, for example "orders". The repo is called `<project>-<name>`.
           type: string
           pattern: "^[a-z]([a-z0-9-]{0,28}[a-z0-9])?$"
           ui:autofocus: true
@@ -42,7 +42,7 @@ spec:
             patternErrorMessage: Use letters, digits, spaces and , . ( ) / - only
         public:
           title: Give it a public address
-          description: Adds https://<project>-<name>-dev.<platform domain>. Without it, the service is reachable only inside the cluster.
+          description: Adds `https://<project>-<name>-dev.<platform domain>`. Without it, the service is reachable only inside the cluster.
           type: boolean
           default: false
 
