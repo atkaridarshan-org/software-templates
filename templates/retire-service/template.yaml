@@ -1,0 +1,97 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: retire-service
+  title: Retire a service
+  description: Opens the pull requests that remove a service from every environment and take away its image repository
+  tags: [deployment]
+spec:
+  owner: platform-team
+  type: deployment
+
+  parameters:
+    - title: What to retire
+      required: [component, confirm]
+      properties:
+        component:
+          title: Service
+          description: Nothing is removed until the pull requests are merged
+          type: string
+          ui:field: EntityPicker
+          ui:options:
+            allowArbitraryValues: false
+            catalogFilter:
+              kind: Component
+              spec.type: service
+        confirm:
+          title: No other service or person needs it any more
+          type: boolean
+          const: true
+
+  steps:
+    - id: service
+      name: Look up the service
+      action: catalog:fetch
+      input:
+        entityRef: ${{ parameters.component }}
+
+    - id: undeploy
+      name: Open the pull request that stops it
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=atkaridarshan-org&repo=platform-gitops
+        branchName: retire-${{ parameters.component | parseEntityRef | pick('name') }}
+        title: "feat: retire ${{ parameters.component | parseEntityRef | pick('name') }}"
+        description: |
+          Removes `${{ parameters.component | parseEntityRef | pick('name') }}` from every environment, with its Kargo pipeline. Created by the "Retire a service" template.
+
+          Merging this stops the service, **including in prod**. Reverting it brings the service back as long as its images exist.
+
+          If the service has a database, back it up and remove it separately.
+        # Files that do not exist, because the service has no such environment, are ignored
+        filesToDelete:
+          - apps/${{ steps.service.output.entity.spec.system }}/dev/${{ parameters.component | parseEntityRef | pick('name') }}/config.yaml
+          - apps/${{ steps.service.output.entity.spec.system }}/dev/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
+          - apps/${{ steps.service.output.entity.spec.system }}/staging/${{ parameters.component | parseEntityRef | pick('name') }}/config.yaml
+          - apps/${{ steps.service.output.entity.spec.system }}/staging/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
+          - apps/${{ steps.service.output.entity.spec.system }}/prod/${{ parameters.component | parseEntityRef | pick('name') }}/config.yaml
+          - apps/${{ steps.service.output.entity.spec.system }}/prod/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
+          - platform/delivery/${{ parameters.component | parseEntityRef | pick('name') }}-dev.yaml
+          - platform/delivery/${{ parameters.component | parseEntityRef | pick('name') }}-staging.yaml
+          - platform/delivery/${{ parameters.component | parseEntityRef | pick('name') }}-prod.yaml
+
+    - id: image
+      name: Open the pull request that removes its image repository
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=atkaridarshan-org&repo=infra-live
+        branchName: retire-${{ parameters.component | parseEntityRef | pick('name') }}
+        title: "feat(registry): retire ${{ parameters.component | parseEntityRef | pick('name') }}"
+        description: |
+          Removes the image repository of `${{ parameters.component | parseEntityRef | pick('name') }}` and the role its CI uses to push. Created by the "Retire a service" template.
+
+          Merge this last: once the images are deleted, the service cannot be brought back without a new build.
+
+          1. The [pull request that stops the service](${{ steps.undeploy.output.remoteUrl }}) is merged and no pods are left.
+          2. Delete the images. Terraform refuses to delete a repository that still has some.
+          3. Merge this and apply the `registry` stack. The plan should only destroy resources for `${{ parameters.component | parseEntityRef | pick('name') }}`.
+        filesToDelete:
+          - registry/images/${{ parameters.component | parseEntityRef | pick('name') }}.yaml
+
+  output:
+    links:
+      - title: Pull request that stops it
+        icon: github
+        url: ${{ steps.undeploy.output.remoteUrl }}
+      - title: Pull request that removes its images
+        icon: github
+        url: ${{ steps.image.output.remoteUrl }}
+    text:
+      - title: What to do next
+        content: |
+          The service is still running. In this order:
+
+          1. Merge the pull request that stops it.
+          2. Follow the steps in the second pull request.
+          3. Archive the repo on GitHub. That keeps its history.
+          4. Open the service in the portal and choose **Unregister entity** from its menu.

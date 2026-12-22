@@ -12,9 +12,9 @@ A new service needs a repo, CI, an image repository, a deployment, network acces
 
 **Created directly:** the service's own repo and its catalog entry. Nothing depends on them yet.
 
-**Proposed as a pull request:** the deployment in `platform-gitops`. Its CI validates the values, and a person decides when the service goes live.
+**Proposed as pull requests:** the image repository in `infra-live`, and the deployment with its Kargo pipeline in `platform-gitops`. Their CI validates the files, and a person decides when the service goes live. Each is a new file, so two services never conflict.
 
-**Left to people:** the image repository and its push role in `infra-live`, the network policy, and the project's Kargo pipeline. The first changes AWS access and is applied from a workstation. The other two are files shared by the whole project. The template lists them on its result page and in the pull request.
+**Left to people:** applying the `registry` stack, because it changes AWS access and runs from a workstation. The template explains it on its result page and in the pull requests.
 
 **The deployment names the image of the first commit** (`main-<short sha>`), which CI builds once the registry entry exists. No second change is needed to start the service.
 

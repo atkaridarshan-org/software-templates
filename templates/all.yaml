@@ -7,3 +7,5 @@ metadata:
 spec:
   targets:
     - ./nodejs-service/template.yaml
+    - ./add-environment/template.yaml
+    - ./retire-service/template.yaml

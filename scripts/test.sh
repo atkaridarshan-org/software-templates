@@ -5,11 +5,12 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 template=templates/nodejs-service
-cp -R "$template/service" "$template/gitops" "$work"
+cp -R "$template/service" "$template/gitops" "$template/delivery" "$template/registry" "$work"
+cp templates/add-environment/delivery/* "$work/delivery"
 
 # shortcut: replaces plain values and keeps the content of every if block, use the portal's own renderer when a template needs more
 find "$work" -type f -exec perl -pi -e '
-  BEGIN { %v = (name => "sample-orders", project => "sample", description => "Takes orders", registry => "registry.example.com/platform", domain => "example.com", tag => "main-0123456") }
+  BEGIN { %v = (name => "sample-orders", project => "sample", description => "Takes orders", registry => "registry.example.com/platform", domain => "example.com", tag => "main-0123456", subject => "repo:org\@1/sample-orders\@2") }
   $_ = "" if /^\{%.*%\}$/;
   s/\$\{\{ values\.(\w+) \}\}/$v{$1} \/\/ die "unknown value $1"/ge;
 ' {} +
@@ -26,8 +27,16 @@ release=$(yq -r .chartRelease "$work/gitops/config.yaml")
 git clone -q --depth 1 --branch "$release" https://github.com/atkaridarshan-org/helm-charts.git "$work/charts" 2>/dev/null
 helm template sample-orders "$work/charts/charts/service" -f "$work/gitops/values.yaml" | grep -E 'image:|backstage.io/kubernetes-id|sample-orders-dev' | sort -u
 
+echo "Image registry and Kargo"
+yq -e '.repo == "repo:org@1/sample-orders@2"' "$work/registry/image.yaml"
+for env in dev staging prod; do
+  stage=$(yq -r 'select(.kind == "Stage") | .metadata.namespace + "/" + .metadata.name' "$work/delivery/$env.yaml")
+  [[ "$stage" == "sample/sample-orders-$env" ]] || { echo "Wrong stage in $env.yaml: $stage" >&2; exit 1; }
+done
+
 echo "Every template is listed in templates/all.yaml"
 for file in templates/*/template.yaml; do
+  yq -e '.kind == "Template"' "$file" >/dev/null
   yq -e ".spec.targets[] | select(. == \"./${file#templates/}\")" templates/all.yaml
 done
 

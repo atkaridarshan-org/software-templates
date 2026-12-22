@@ -3,7 +3,7 @@ kind: Template
 metadata:
   name: nodejs-service
   title: New Node.js service
-  description: Creates a repo with code, CI, image and docs, and opens a pull request that deploys it to dev
+  description: Creates a repo with code, CI, image and docs, and opens the pull requests that deploy it to dev
   tags: [recommended, nodejs]
 spec:
   owner: platform-team
@@ -80,12 +80,41 @@ spec:
         requiredApprovingReviewCount: 0
         gitCommitMessage: "feat: create the service from the nodejs-service template"
 
+    - id: subject
+      name: Look up the repo's identity
+      action: github:repo:subject
+      input:
+        repoUrl: github.com?owner=atkaridarshan-org&repo=${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
+
+    - id: registry
+      name: Write the image registry entry
+      action: fetch:template:file
+      input:
+        url: ./registry/image.yaml
+        targetPath: ./registry/${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}.yaml
+        values:
+          subject: ${{ steps.subject.output.subject }}
+
+    - id: image
+      name: Open the image registry pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=atkaridarshan-org&repo=infra-live
+        branchName: add-${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
+        title: "feat(registry): add ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}"
+        description: |
+          Adds the image repository of the new service [${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}](${{ steps.publish.output.remoteUrl }}), and the role its CI uses to push. Created by the "New Node.js service" template.
+
+          After merging, apply the `registry` stack. The plan should only add resources for `${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}`.
+        sourcePath: ./registry
+        targetPath: registry/images
+
     - id: gitops
       name: Write the deployment
       action: fetch:template
       input:
         url: ./gitops
-        targetPath: ./gitops
+        targetPath: ./gitops/apps/${{ parameters.system | parseEntityRef | pick('name') }}/dev/${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
         values:
           name: ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
           project: ${{ parameters.system | parseEntityRef | pick('name') }}
@@ -94,6 +123,17 @@ spec:
           domain: ${{ environment.parameters.platformDomain }}
           # The image CI builds from the first commit
           tag: main-${{ steps.publish.output.commitHash | truncate(7, true, '') }}
+
+    - id: delivery
+      name: Write the Kargo pipeline
+      action: fetch:template:file
+      input:
+        url: ./delivery/dev.yaml
+        targetPath: ./gitops/platform/delivery/${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}-dev.yaml
+        values:
+          name: ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
+          project: ${{ parameters.system | parseEntityRef | pick('name') }}
+          registry: ${{ environment.parameters.imageRegistry }}
 
     - id: deploy
       name: Open the deployment pull request
@@ -107,13 +147,11 @@ spec:
 
           Before merging:
 
-          1. The image has an entry in `infra-live/registry`, and that stack is applied.
+          1. The [image registry pull request](${{ steps.image.output.remoteUrl }}) is merged and applied.
           2. The service's `publish` job on `main` succeeded. It fails until step 1 is done; then re-run it.
-          3. The project's network policies allow traffic to the service. Namespaces refuse incoming traffic by default.
 
-          This deploys the first build. For later builds and releases to follow automatically, add the image to the project's file in `platform/delivery/`.
+          Kargo then deploys every later build of `main` to dev.
         sourcePath: ./gitops
-        targetPath: apps/${{ parameters.system | parseEntityRef | pick('name') }}/dev/${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
 
     - id: register
       name: Add it to the catalog
@@ -127,6 +165,9 @@ spec:
       - title: Repository
         icon: github
         url: ${{ steps.publish.output.remoteUrl }}
+      - title: Image registry pull request
+        icon: github
+        url: ${{ steps.image.output.remoteUrl }}
       - title: Deployment pull request
         icon: github
         url: ${{ steps.deploy.output.remoteUrl }}
@@ -138,8 +179,8 @@ spec:
         content: |
           The service is not running yet. Its first image could not be published, because the registry does not know it.
 
-          1. **Ask `platform-team` to add the image `${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}` to `infra-live/registry`** and apply that stack. It creates the image repository and lets this repo push to it.
+          1. **Ask `platform-team` to merge the image registry pull request** and apply the `registry` stack in `infra-live`. It creates the image repository and lets the new repo push to it.
           2. In the new repo, open **Actions**, pick the failed CI run on `main` and choose **Re-run failed jobs**.
-          3. Ask for the project's network policies in `platform-gitops` to allow traffic to the service.
-          4. Merge the deployment pull request. Argo CD then deploys the service to dev within a few minutes.
-          5. Ask `platform-team` to add the image to the project's file in `platform/delivery/` in `platform-gitops`. Until then, dev stays on the first build.
+          3. Merge the deployment pull request. Argo CD then deploys the service to dev within a few minutes, and every later merge to `main` follows by itself.
+
+          When the first release is out, use the **Add an environment** template for staging and prod.

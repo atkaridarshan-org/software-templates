@@ -1,0 +1,41 @@
+# Every X.Y.Z release of ${{ values.name }} goes to staging
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: ${{ values.name }}-releases
+  namespace: ${{ values.project }}
+spec:
+  subscriptions:
+    - image:
+        repoURL: ${{ values.registry }}/${{ values.name }}
+        imageSelectionStrategy: SemVer
+        constraint: ">=0.0.0"
+        platform: linux/amd64
+        discoveryLimit: 5
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: ${{ values.name }}-staging
+  namespace: ${{ values.project }}
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: ${{ values.name }}-releases
+      sources:
+        direct: true
+  promotionTemplate:
+    spec:
+      vars:
+        - name: service
+          value: ${{ values.name }}
+        - name: environment
+          value: staging
+        - name: image
+          value: ${{ values.registry }}/${{ values.name }}
+      steps:
+        - as: promote
+          task:
+            kind: ClusterPromotionTask
+            name: promote-service
