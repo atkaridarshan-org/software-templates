@@ -1,0 +1,156 @@
+# Created by the platform, so projects cannot change their own quota, isolation or pod security level.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ${{ values.name }}-dev
+  labels:
+    project: ${{ values.name }}
+    environment: dev
+    pod-security.kubernetes.io/enforce: restricted
+    # New pods are ready only once the load balancer can reach them
+    elbv2.k8s.aws/pod-readiness-gate-inject: enabled
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: compute
+  namespace: ${{ values.name }}-dev
+spec:
+  hard:
+    requests.cpu: "2"
+    requests.memory: 3Gi
+    limits.memory: 6Gi
+    persistentvolumeclaims: "3"
+---
+# Nothing may connect to pods here unless a policy allows it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: ${{ values.name }}-dev
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-from-load-balancer
+  namespace: ${{ values.name }}-dev
+spec:
+  # Every service deployed with the shared chart. Which of them are public is decided by their route.
+  podSelector:
+    matchExpressions:
+      - { key: helm.sh/chart, operator: Exists }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        # the public subnets, where the load balancer lives (modules/network in terraform-aws-platform)
+        - ipBlock: { cidr: 10.0.48.0/24 }
+        - ipBlock: { cidr: 10.0.49.0/24 }
+      ports:
+        - port: http
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ${{ values.name }}-staging
+  labels:
+    project: ${{ values.name }}
+    environment: staging
+    pod-security.kubernetes.io/enforce: restricted
+    # New pods are ready only once the load balancer can reach them
+    elbv2.k8s.aws/pod-readiness-gate-inject: enabled
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: compute
+  namespace: ${{ values.name }}-staging
+spec:
+  hard:
+    requests.cpu: "2"
+    requests.memory: 3Gi
+    limits.memory: 6Gi
+    persistentvolumeclaims: "3"
+---
+# Nothing may connect to pods here unless a policy allows it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: ${{ values.name }}-staging
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-from-load-balancer
+  namespace: ${{ values.name }}-staging
+spec:
+  # Every service deployed with the shared chart. Which of them are public is decided by their route.
+  podSelector:
+    matchExpressions:
+      - { key: helm.sh/chart, operator: Exists }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        # the public subnets, where the load balancer lives (modules/network in terraform-aws-platform)
+        - ipBlock: { cidr: 10.0.48.0/24 }
+        - ipBlock: { cidr: 10.0.49.0/24 }
+      ports:
+        - port: http
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ${{ values.name }}-prod
+  labels:
+    project: ${{ values.name }}
+    environment: prod
+    pod-security.kubernetes.io/enforce: restricted
+    # New pods are ready only once the load balancer can reach them
+    elbv2.k8s.aws/pod-readiness-gate-inject: enabled
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: compute
+  namespace: ${{ values.name }}-prod
+spec:
+  hard:
+    requests.cpu: "2"
+    requests.memory: 3Gi
+    limits.memory: 6Gi
+    persistentvolumeclaims: "3"
+---
+# Nothing may connect to pods here unless a policy allows it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: ${{ values.name }}-prod
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-from-load-balancer
+  namespace: ${{ values.name }}-prod
+spec:
+  # Every service deployed with the shared chart. Which of them are public is decided by their route.
+  podSelector:
+    matchExpressions:
+      - { key: helm.sh/chart, operator: Exists }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        # the public subnets, where the load balancer lives (modules/network in terraform-aws-platform)
+        - ipBlock: { cidr: 10.0.48.0/24 }
+        - ipBlock: { cidr: 10.0.49.0/24 }
+      ports:
+        - port: http

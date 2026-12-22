@@ -1,0 +1,32 @@
+# Only its own namespaces, only these kinds, nothing cluster-wide.
+# Secrets are left out on purpose: they must never come from Git.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: ${{ values.name }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1" # before the Applications that use it
+spec:
+  description: ${{ values.title }}, owned by ${{ values.name }}-team
+  sourceRepos:
+    - https://github.com/atkaridarshan-org/platform-gitops.git
+    - https://github.com/atkaridarshan-org/helm-charts.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: ${{ values.name }}-dev
+    - server: https://kubernetes.default.svc
+      namespace: ${{ values.name }}-staging
+    - server: https://kubernetes.default.svc
+      namespace: ${{ values.name }}-prod
+  namespaceResourceWhitelist:
+    - { group: "", kind: ConfigMap }
+    - { group: "", kind: Service }
+    - { group: "", kind: ServiceAccount }
+    - { group: apps, kind: Deployment }
+    - { group: apps, kind: StatefulSet }
+    - { group: autoscaling, kind: HorizontalPodAutoscaler }
+    - { group: batch, kind: CronJob }
+    - { group: policy, kind: PodDisruptionBudget }
+    - { group: networking.k8s.io, kind: NetworkPolicy }
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute }

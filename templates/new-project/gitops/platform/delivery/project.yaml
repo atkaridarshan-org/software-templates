@@ -1,0 +1,30 @@
+# The Kargo project. Every service adds its own Warehouse and Stages, in files of its own.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: ${{ values.name }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  name: ${{ values.name }}
+  namespace: ${{ values.name }}
+spec:
+  promotionPolicies:
+    # services with a pipeline of their own: <service>-<environment>
+    - stageSelector: { name: "glob:${{ values.name }}-*" }
+      autoPromotionEnabled: true
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: charts
+  namespace: ${{ values.name }}
+spec:
+  subscriptions:
+    - git:
+        repoURL: https://github.com/atkaridarshan-org/helm-charts.git
+        # Kargo's SemVer strategy does not read tags with a chart name in front
+        commitSelectionStrategy: NewestTag
+        allowTagsRegexes: ['^service-\d+\.\d+\.\d+$']
+        discoveryLimit: 5
