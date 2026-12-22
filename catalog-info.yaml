@@ -2,9 +2,11 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: software-templates
+  title: Software templates
   description: Golden-path templates for new services
   annotations:
     github.com/project-slug: atkaridarshan-org/software-templates
+    backstage.io/techdocs-ref: dir:.
   tags: [templates]
 spec:
   type: templates
