@@ -1,12 +1,12 @@
 # ────────────── Stage 1: install dependencies ──────────────
-FROM node:24-slim AS deps
+FROM node:25-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # mkdir, because npm creates no folder while there are no dependencies
 RUN npm ci --omit=dev && mkdir -p node_modules
 
 # ────────────── Stage 2: runtime ──────────────
-FROM node:24-slim
+FROM node:25-slim
 WORKDIR /app
 
 # Release version, passed by the platform CI (see ci-workflows: APP_VERSION contract)
