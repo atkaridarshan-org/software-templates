@@ -14,6 +14,8 @@ Creating a service was a form, but bringing it to staging and prod, or removing 
 
 **A new environment copies the one before it.** Settings that were added since the service was created come along. Asking for them again in the form would lose some.
 
+**A version must be released before it can be deployed.** The cluster refuses an image it cannot verify, so a missing one leaves an environment without pods and no hint in the portal. The template checks for the GitHub release, because CI creates it only after the image.
+
 **Retiring removes every environment at once.** Leaving a service in one environment is a one-folder change and needs no template.
 
 **Nothing is deleted by a template.** Images, databases and repos cannot be brought back, so people remove them, following a list.

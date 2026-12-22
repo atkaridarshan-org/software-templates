@@ -44,6 +44,13 @@ spec:
       input:
         entityRef: ${{ parameters.component }}
 
+    - id: release
+      name: Check that the version is released
+      action: github:release:check
+      input:
+        repoUrl: github.com?owner=atkaridarshan-org&repo=${{ parameters.component | parseEntityRef | pick('name') }}
+        version: ${{ parameters.version }}
+
     - id: config
       name: Copy the chart release
       action: fetch:plain:file
@@ -92,9 +99,8 @@ spec:
 
           Before merging:
 
-          1. The image `${{ parameters.version }}` is published.
-          2. Every Secret that `values.yaml` names exists in the namespace `${{ steps.service.output.entity.spec.system }}-${{ parameters.environment }}`. Secrets are never in Git.
-          3. The settings suit this environment. For prod, consider `replicas: 2`.
+          1. Every Secret that `values.yaml` names exists in the namespace `${{ steps.service.output.entity.spec.system }}-${{ parameters.environment }}`. Secrets are never in Git.
+          2. The settings suit this environment. For prod, consider `replicas: 2`.
 
           Later releases of the service and of the shared chart follow by themselves: Kargo deploys them to staging, and opens a pull request for prod.
         sourcePath: ./gitops

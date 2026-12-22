@@ -32,7 +32,7 @@ Some steps are left to people, and the result page lists them:
 2. Re-run that failed job. The deployment pull request already names the image it builds.
 3. Merge the deployment pull request. From then on, Kargo deploys every merge to `main`, and every release of the shared chart, to dev.
 
-Only dev is set up. Staging and prod run releases, so they are added after the first `vX.Y.Z` tag, with **Add an environment**.
+Only dev is set up. Staging and prod run releases, so they are added after the first `vX.Y.Z` tag, with **Add an environment**. It stops if the version has no GitHub release yet, which CI creates once the image is published.
 
 ## Add an environment
 
@@ -64,7 +64,7 @@ scripts/test.sh           # needs git, node, helm, yq and actionlint
 scripts/test.sh --image   # also builds the service's image, as CI does
 ```
 
-Two steps, `github:repo:subject` and `yaml:update`, are defined in the `backstage` repo. The script does not run the form or the steps. To try those without creating anything, open **Create**, then the menu, then **Manage Templates** in the portal and load the folder into the template editor, which does a dry run.
+Three steps, `github:repo:subject`, `github:release:check` and `yaml:update`, are defined in the `backstage` repo. The script does not run the form or the steps. To try those without creating anything, open **Create**, then the menu, then **Manage Templates** in the portal and load the folder into the template editor, which does a dry run.
 
 A merged change is live in the portal within a few minutes. It affects later runs only, never existing services.
 
