@@ -32,7 +32,7 @@ Some steps are left to people, and the result page lists them:
 
 Only dev is set up. Staging and prod run releases, so they are added after the first `vX.Y.Z` tag.
 
-A project must exist first: a `System` in the catalog, a GitHub team `<project>-team`, and its namespaces and Argo CD project in `platform-gitops`.
+A project must exist first: a `System` with `type: project` in the catalog, a GitHub team `<project>-team`, and its namespaces and Argo CD project in `platform-gitops`.
 
 ## What is here
 
