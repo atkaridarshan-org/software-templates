@@ -40,7 +40,8 @@ echo "Project"
 # Nothing may land outside the project's own names, or it would change another project
 for file in "$work"/project/*/project.yaml "$work"/project/platform/*/project.yaml; do
   names=$(yq -r 'select(.kind | test("Namespace|Project$|ProjectConfig")) | .metadata.name' "$file" | grep -vx -e --- | sort -u)
-  [[ -n "$names" ]] && ! grep -qvE '^sample-orders(-(dev|staging|prod))?$' <<<"$names" || { echo "Wrong names in $file: $names" >&2; exit 1; }
+  # without names, the empty line does not match either
+  if grep -qvE '^sample-orders(-(dev|staging|prod))?$' <<<"$names"; then echo "Wrong names in $file: $names" >&2; exit 1; fi
 done
 for env in dev staging prod; do
   yq -e "select(.kind == \"NetworkPolicy\" and .metadata.namespace == \"sample-orders-$env\" and .metadata.name == \"web-from-load-balancer\") | .kind" "$work/project/platform/namespaces/project.yaml"
