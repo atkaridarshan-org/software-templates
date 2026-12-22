@@ -1,0 +1,141 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: nodejs-service
+  title: New Node.js service
+  description: Creates a repo with code, CI, image and docs, and opens a pull request that deploys it to dev
+  tags: [recommended, nodejs]
+spec:
+  owner: platform-team
+  type: service
+
+  parameters:
+    - title: About the service
+      required: [system, component, description]
+      properties:
+        system:
+          title: Project
+          description: An existing project. Its team, <project>-team, will own the service.
+          type: string
+          ui:field: EntityPicker
+          ui:options:
+            allowArbitraryValues: false
+            catalogFilter:
+              kind: System
+        component:
+          title: Name
+          description: What the service does, without the project name, for example "orders". The repo is called <project>-<name>.
+          type: string
+          pattern: "^[a-z]([a-z0-9-]{0,28}[a-z0-9])?$"
+          ui:autofocus: true
+          ui:options:
+            patternErrorMessage: Use 1 to 30 lowercase letters, digits and hyphens, starting with a letter and not ending with a hyphen
+        description:
+          title: Description
+          description: One sentence, shown in the portal and on GitHub
+          type: string
+          minLength: 5
+          maxLength: 150
+          pattern: "^[A-Za-z0-9][A-Za-z0-9 ,.()/-]*$"
+          ui:options:
+            patternErrorMessage: Use letters, digits, spaces and , . ( ) / - only
+        public:
+          title: Give it a public address
+          description: Adds https://<project>-<name>-dev.<platform domain>. Without it, the service is reachable only inside the cluster.
+          type: boolean
+          default: false
+
+  steps:
+    - id: service
+      name: Write the code
+      action: fetch:template
+      input:
+        url: ./service
+        targetPath: ./service
+        values:
+          name: ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
+          project: ${{ parameters.system | parseEntityRef | pick('name') }}
+          description: ${{ parameters.description }}
+
+    - id: publish
+      name: Create the repo
+      action: publish:github
+      input:
+        repoUrl: github.com?owner=atkaridarshan-org&repo=${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
+        description: ${{ parameters.description }}
+        sourcePath: ./service
+        defaultBranch: main
+        repoVisibility: public
+        deleteBranchOnMerge: true
+        hasWiki: false
+        hasProjects: false
+        collaborators:
+          - team: ${{ (parameters.system | parseEntityRef | pick('name')) + '-team' }}
+            access: maintain
+          - team: platform-team
+            access: maintain
+        # Pull requests only, like every other repo. No approval needed while the org has one member.
+        protectDefaultBranch: true
+        requiredApprovingReviewCount: 0
+        gitCommitMessage: "feat: create the service from the nodejs-service template"
+
+    - id: gitops
+      name: Write the deployment
+      action: fetch:template
+      input:
+        url: ./gitops
+        targetPath: ./gitops
+        values:
+          name: ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
+          project: ${{ parameters.system | parseEntityRef | pick('name') }}
+          public: ${{ parameters.public }}
+          registry: ${{ environment.parameters.imageRegistry }}
+          domain: ${{ environment.parameters.platformDomain }}
+          # The image CI builds from the first commit
+          tag: main-${{ steps.publish.output.commitHash | truncate(7, true, '') }}
+
+    - id: deploy
+      name: Open the deployment pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=atkaridarshan-org&repo=platform-gitops
+        branchName: add-${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
+        title: "feat: deploy ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }} to dev"
+        description: |
+          Deploys the new service [${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}](${{ steps.publish.output.remoteUrl }}) to dev. Created by the "New Node.js service" template.
+
+          Before merging:
+
+          1. The image has an entry in `infra-live/registry`, and that stack is applied.
+          2. The service's `publish` job on `main` succeeded. It fails until step 1 is done; then re-run it.
+          3. The project's network policies allow traffic to the service. Namespaces refuse incoming traffic by default.
+        sourcePath: ./gitops
+        targetPath: apps/${{ parameters.system | parseEntityRef | pick('name') }}/dev/${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
+
+    - id: register
+      name: Add it to the catalog
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+
+  output:
+    links:
+      - title: Repository
+        icon: github
+        url: ${{ steps.publish.output.remoteUrl }}
+      - title: Deployment pull request
+        icon: github
+        url: ${{ steps.deploy.output.remoteUrl }}
+      - title: Open in the catalog
+        icon: catalog
+        entityRef: ${{ steps.register.output.entityRef }}
+    text:
+      - title: What to do next
+        content: |
+          The service is not running yet. Its first image could not be published, because the registry does not know it.
+
+          1. **Ask `platform-team` to add the image `${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}` to `infra-live/registry`** and apply that stack. It creates the image repository and lets this repo push to it.
+          2. In the new repo, open **Actions**, pick the failed CI run on `main` and choose **Re-run failed jobs**.
+          3. Ask for the project's network policies in `platform-gitops` to allow traffic to the service.
+          4. Merge the deployment pull request. Argo CD then deploys the service to dev within a few minutes.

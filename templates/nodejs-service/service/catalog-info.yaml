@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }} # must equal the Helm release name, which labels the pods
+  description: "${{ values.description }}"
+  annotations:
+    github.com/project-slug: atkaridarshan-org/${{ values.name }}
+    backstage.io/techdocs-ref: dir:.
+    backstage.io/kubernetes-id: ${{ values.name }}
+    argocd/app-selector: backstage.io/kubernetes-id=${{ values.name }}
+  tags: [nodejs]
+spec:
+  type: service
+  lifecycle: experimental
+  owner: ${{ values.project }}-team
+  system: ${{ values.project }}
