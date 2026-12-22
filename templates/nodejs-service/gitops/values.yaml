@@ -1,0 +1,11 @@
+partOf: ${{ values.project }}
+image:
+  repository: ${{ values.registry }}/${{ values.name }}
+  tag: ${{ values.tag }}
+containerPort: 8080
+{%- if values.public %}
+route:
+  enabled: true
+  gateway: { name: platform-gateway, namespace: gateway }
+  hostnames: [${{ values.name }}-dev.${{ values.domain }}]
+{%- endif %}

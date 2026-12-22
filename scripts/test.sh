@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Fills in each template with sample values and checks the result. Needs git, node, helm, yq and actionlint.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+template=templates/nodejs-service
+cp -R "$template/service" "$template/gitops" "$work"
+
+# shortcut: replaces plain values and keeps the content of every if block, use the portal's own renderer when a template needs more
+find "$work" -type f -exec perl -pi -e '
+  BEGIN { %v = (name => "sample-orders", project => "sample", description => "Takes orders", registry => "registry.example.com/platform", domain => "example.com", tag => "main-0123456") }
+  $_ = "" if /^\{%.*%\}$/;
+  s/\$\{\{ values\.(\w+) \}\}/$v{$1} \/\/ die "unknown value $1"/ge;
+' {} +
+# shellcheck disable=SC2016 # literal text
+if grep -rn '\${{ values\|{%' "$work"; then echo "Unrendered template code" >&2; exit 1; fi
+
+echo "Service"
+yq -e '.metadata.name == "sample-orders" and .spec.owner == "sample-team"' "$work/service/catalog-info.yaml" >/dev/null
+(cd "$work/service" && npm ci --silent && npm test)
+actionlint "$work/service/.github/workflows/ci.yml"
+
+echo "Deployment"
+release=$(yq -r .chartRelease "$work/gitops/config.yaml")
+git clone -q --depth 1 --branch "$release" https://github.com/atkaridarshan-org/helm-charts.git "$work/charts" 2>/dev/null
+helm template sample-orders "$work/charts/charts/service" -f "$work/gitops/values.yaml" | grep -E 'image:|backstage.io/kubernetes-id|sample-orders-dev' | sort -u
+
+echo "Every template is listed in templates/all.yaml"
+for file in templates/*/template.yaml; do
+  yq -e ".spec.targets[] | select(. == \"./${file#templates/}\")" templates/all.yaml
+done
+
+# CI builds the image from the same rendered copy
+if [[ "${1:-}" == --image ]]; then docker build -q --build-arg APP_VERSION=0.0.0-test -t template-test "$work/service"; fi

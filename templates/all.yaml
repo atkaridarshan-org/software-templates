@@ -1,0 +1,9 @@
+# The portal reads this file. Add new templates here.
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: software-templates
+  description: Golden-path templates
+spec:
+  targets:
+    - ./nodejs-service/template.yaml
