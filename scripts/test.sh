@@ -18,7 +18,8 @@ find "$work" -type f -exec perl -pi -e '
 if grep -rn '\${{ values\|{%' "$work"; then echo "Unrendered template code" >&2; exit 1; fi
 
 echo "Service"
-yq -e '.metadata.name == "sample-orders" and .spec.owner == "sample-team"' "$work/service/catalog-info.yaml" >/dev/null
+yq -e 'select(.kind == "Component") | .metadata.name == "sample-orders" and .spec.owner == "sample-team"' "$work/service/catalog-info.yaml" >/dev/null
+[[ "$(yq -r 'select(.kind == "API") | .metadata.name' "$work/service/catalog-info.yaml")" == "$(yq -r 'select(.kind == "Component") | .spec.providesApis[0]' "$work/service/catalog-info.yaml")" ]]
 (cd "$work/service" && npm ci --silent && npm test)
 actionlint "$work/service/.github/workflows/ci.yml"
 

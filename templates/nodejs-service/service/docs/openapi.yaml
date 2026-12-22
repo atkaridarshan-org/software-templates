@@ -1,0 +1,37 @@
+openapi: 3.0.3
+info:
+  title: ${{ values.name }}
+  version: 1.0.0
+  description: Written by hand from `src/app.js`; change both together.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+security: [] # the API has no authentication
+paths:
+  /:
+    get:
+      summary: Name and running version
+      operationId: getService
+      responses:
+        "200":
+          description: Name and running version
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service: { type: string, example: ${{ values.name }} }
+                  version: { type: string, example: 1.0.0 }
+  /healthz:
+    get:
+      summary: Liveness and readiness check
+      operationId: getHealth
+      responses:
+        "200":
+          description: The process is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
