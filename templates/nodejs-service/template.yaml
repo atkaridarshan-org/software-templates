@@ -45,6 +45,26 @@ spec:
           description: Adds `https://<project>-<name>-dev.<platform domain>`. Without it, the service is reachable only inside the cluster.
           type: boolean
           default: false
+        env:
+          title: Environment variables
+          description: Settings for dev, which you can change later. They are stored in Git, so never enter a password, token or key. Leave out `PORT`, the platform expects 8080.
+          type: array
+          default: []
+          items:
+            type: object
+            required: [name, value]
+            properties:
+              name:
+                title: Name
+                description: "Letters, digits and underscores. Names of secrets are refused: those ending in password, pass, secret, token, key or credentials."
+                type: string
+                maxLength: 100
+                # Refuses names that end like a secret, before the value is stored anywhere
+                pattern: "^(?!PORT$|.*([Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Ww][Dd]|[Pp][Aa][Ss][Ss]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]|[Kk][Ee][Yy]|[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll][Ss])$)[A-Za-z_][A-Za-z0-9_]*$"
+              value:
+                title: Value
+                type: string
+                maxLength: 1000
 
   steps:
     - id: service
@@ -57,6 +77,29 @@ spec:
           name: ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
           project: ${{ parameters.system | parseEntityRef | pick('name') }}
           description: ${{ parameters.description }}
+
+    # Before the repo is created, so that a mistake in the form leaves nothing behind
+    - id: gitops
+      name: Write the deployment
+      action: fetch:template
+      input:
+        url: ./gitops
+        targetPath: ./gitops/apps/${{ parameters.system | parseEntityRef | pick('name') }}/dev/${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
+        values:
+          name: ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
+          project: ${{ parameters.system | parseEntityRef | pick('name') }}
+          public: ${{ parameters.public }}
+          registry: ${{ environment.parameters.imageRegistry }}
+          domain: ${{ environment.parameters.platformDomain }}
+          tag: set-below
+
+    - id: env
+      name: Add the environment variables
+      if: ${{ parameters.env }}
+      action: yaml:env
+      input:
+        path: ./gitops/apps/${{ parameters.system | parseEntityRef | pick('name') }}/dev/${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}/values.yaml
+        set: ${{ parameters.env }}
 
     - id: publish
       name: Create the repo
@@ -109,20 +152,14 @@ spec:
         sourcePath: ./registry
         targetPath: registry/images
 
-    - id: gitops
-      name: Write the deployment
-      action: fetch:template
+    - id: tag
+      name: Set the image version
+      action: yaml:update
       input:
-        url: ./gitops
-        targetPath: ./gitops/apps/${{ parameters.system | parseEntityRef | pick('name') }}/dev/${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
+        path: ./gitops/apps/${{ parameters.system | parseEntityRef | pick('name') }}/dev/${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}/values.yaml
         values:
-          name: ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
-          project: ${{ parameters.system | parseEntityRef | pick('name') }}
-          public: ${{ parameters.public }}
-          registry: ${{ environment.parameters.imageRegistry }}
-          domain: ${{ environment.parameters.platformDomain }}
           # The image CI builds from the first commit
-          tag: main-${{ steps.publish.output.commitHash | truncate(7, true, '') }}
+          image.tag: main-${{ steps.publish.output.commitHash | truncate(7, true, '') }}
 
     - id: delivery
       name: Write the Kargo pipeline

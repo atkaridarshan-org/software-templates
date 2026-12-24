@@ -24,3 +24,7 @@ Creating a service was a form, but bringing it to staging and prod, or removing 
 
 - The copied settings can be wrong for prod, such as one replica. The pull request says what to look at.
 - Both rely on one folder per service and environment, and on one file per image and pipeline. Services set up differently, such as the Bookstore backend and frontend with their shared pipeline, must be changed by hand.
+
+## Later additions
+
+"Change environment variables" follows the same rules: it only opens a pull request, and any member of a project's team can start one.
