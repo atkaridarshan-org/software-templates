@@ -7,5 +7,5 @@ containerPort: 8080
 route:
   enabled: true
   gateway: { name: platform-gateway, namespace: gateway }
-  hostnames: [${{ values.name }}-dev.${{ values.domain }}]
+  hostnames: [${{ values.address }}-dev.${{ values.domain }}]
 {%- endif %}

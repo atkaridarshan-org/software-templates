@@ -42,7 +42,7 @@ spec:
             patternErrorMessage: Use letters, digits, spaces and , . ( ) / - only
         public:
           title: Give it a public address
-          description: Adds `https://<project>-<name>-dev.<platform domain>`. Without it, the service is reachable only inside the cluster.
+          description: Without it, the service is reachable only inside the cluster
           type: boolean
           default: false
         env:
@@ -65,6 +65,21 @@ spec:
                 title: Value
                 type: string
                 maxLength: 1000
+      if:
+        required: [public]
+        properties:
+          public:
+            const: true
+      then:
+        properties:
+          address:
+            title: Name in the address
+            description: The service gets `https://<this>-dev.<platform domain>`, later `<this>-staging` and in prod only `<this>`. Lowercase letters, digits and hyphens. Leave it empty to use `<project>-<name>`.
+            type: string
+            # A part of a hostname has at most 63 characters, and "-staging" is added
+            maxLength: 55
+            # Not the platform's own addresses, nor one that another service gets in dev or staging
+            pattern: "^(?!(argocd|backstage|grafana|kargo)$|.*-(dev|staging)$)[a-z]([a-z0-9-]*[a-z0-9])?$"
 
   steps:
     - id: service
@@ -89,6 +104,7 @@ spec:
           name: ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
           project: ${{ parameters.system | parseEntityRef | pick('name') }}
           public: ${{ parameters.public }}
+          address: ${{ parameters.address or ((parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component) }}
           registry: ${{ environment.parameters.imageRegistry }}
           domain: ${{ environment.parameters.platformDomain }}
           tag: set-below
@@ -184,8 +200,9 @@ spec:
 
           Before merging:
 
-          1. The [image registry pull request](${{ steps.image.output.remoteUrl }}) is merged and applied.
-          2. The service's `publish` job on `main` succeeded. It fails until step 1 is done; then re-run it.
+          1. CI is green. It fails if another service already has the public address. If so, change `route.hostnames` in `values.yaml` in this pull request.
+          2. The [image registry pull request](${{ steps.image.output.remoteUrl }}) is merged and applied.
+          3. The service's `publish` job on `main` succeeded. It fails until step 2 is done; then re-run it.
 
           Kargo then deploys every later build of `main` to dev.
         sourcePath: ./gitops

@@ -66,15 +66,21 @@ spec:
         targetPath: ./gitops/apps/${{ steps.service.output.entity.spec.system }}/${{ parameters.environment }}/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
 
     - id: adjust
-      name: Set the version and address
+      name: Set the version
       action: yaml:update
       input:
         path: ./gitops/apps/${{ steps.service.output.entity.spec.system }}/${{ parameters.environment }}/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
         values:
           image.tag: ${{ parameters.version }}
-        valuesIfPresent:
-          route.hostnames:
-            - ${{ parameters.component | parseEntityRef | pick('name') }}${{ '' if parameters.environment == 'prod' else '-staging' }}.${{ (environment.parameters.prodDomain or environment.parameters.platformDomain) if parameters.environment == 'prod' else environment.parameters.platformDomain }}
+
+    # Every address in the settings, so that the service keeps the name chosen for it
+    - id: address
+      name: Move the addresses to this environment
+      action: file:replace
+      input:
+        path: ./gitops/apps/${{ steps.service.output.entity.spec.system }}/${{ parameters.environment }}/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
+        from: ${{ '-dev.' if parameters.environment == 'staging' else '-staging.' }}${{ environment.parameters.platformDomain }}
+        to: ${{ '.' if parameters.environment == 'prod' else '-staging.' }}${{ (environment.parameters.prodDomain or environment.parameters.platformDomain) if parameters.environment == 'prod' else environment.parameters.platformDomain }}
 
     - id: delivery
       name: Write the Kargo pipeline
@@ -100,7 +106,7 @@ spec:
           Before merging:
 
           1. Every Secret that `values.yaml` names exists in the namespace `${{ steps.service.output.entity.spec.system }}-${{ parameters.environment }}`. Secrets are never in Git.
-          2. The settings suit this environment. For prod, consider `replicas: 2`.
+          2. The settings suit this environment. Addresses of other services in them now also point to ${{ parameters.environment }}. For prod, consider `replicas: 2`.
 
           Later releases of the service and of the shared chart follow by themselves: Kargo deploys them to staging, and opens a pull request for prod.
         sourcePath: ./gitops
