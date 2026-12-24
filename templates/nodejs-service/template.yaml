@@ -162,7 +162,7 @@ spec:
         branchName: add-${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
         title: "feat(registry): add ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}"
         description: |
-          Adds the image repository of the new service [${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}](${{ steps.publish.output.remoteUrl }}), and the role its CI uses to push. Created by the "New Node.js service" template.
+          Adds the image repository of the new service [${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}](${{ steps.publish.output.remoteUrl }}), and the role its CI uses to push. Requested by `${{ user.ref }}` with the "New Node.js service" template.
 
           After merging, apply the `registry` stack. The plan should only add resources for `${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}`.
         sourcePath: ./registry
@@ -196,7 +196,7 @@ spec:
         branchName: add-${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}
         title: "feat: deploy ${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }} to dev"
         description: |
-          Deploys the new service [${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}](${{ steps.publish.output.remoteUrl }}) to dev. Created by the "New Node.js service" template.
+          Deploys the new service [${{ (parameters.system | parseEntityRef | pick('name')) + '-' + parameters.component }}](${{ steps.publish.output.remoteUrl }}) to dev. Requested by `${{ user.ref }}` with the "New Node.js service" template.
 
           Before merging:
 

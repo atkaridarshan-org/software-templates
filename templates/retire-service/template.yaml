@@ -43,7 +43,7 @@ spec:
         branchName: retire-${{ parameters.component | parseEntityRef | pick('name') }}
         title: "feat: retire ${{ parameters.component | parseEntityRef | pick('name') }}"
         description: |
-          Removes `${{ parameters.component | parseEntityRef | pick('name') }}` from every environment, with its Kargo pipeline. Created by the "Retire a service" template.
+          Removes `${{ parameters.component | parseEntityRef | pick('name') }}` from every environment, with its Kargo pipeline. Requested by `${{ user.ref }}` with the "Retire a service" template.
 
           Merging this stops the service, **including in prod**. Reverting it brings the service back as long as its images exist.
 
@@ -68,7 +68,7 @@ spec:
         branchName: retire-${{ parameters.component | parseEntityRef | pick('name') }}
         title: "feat(registry): retire ${{ parameters.component | parseEntityRef | pick('name') }}"
         description: |
-          Removes the image repository of `${{ parameters.component | parseEntityRef | pick('name') }}` and the role its CI uses to push. Created by the "Retire a service" template.
+          Removes the image repository of `${{ parameters.component | parseEntityRef | pick('name') }}` and the role its CI uses to push. Requested by `${{ user.ref }}` with the "Retire a service" template.
 
           Merge this last: once the images are deleted, the service cannot be brought back without a new build.
 

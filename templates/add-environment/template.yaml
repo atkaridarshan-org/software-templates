@@ -130,7 +130,7 @@ spec:
         branchName: add-${{ parameters.component | parseEntityRef | pick('name') }}-${{ parameters.environment }}
         title: "feat: deploy ${{ parameters.component | parseEntityRef | pick('name') }} to ${{ parameters.environment }}"
         description: |
-          Deploys `${{ parameters.component | parseEntityRef | pick('name') }}` ${{ parameters.version }} to ${{ parameters.environment }}, with the settings of the environment before it. Created by the "Add an environment" template.
+          Deploys `${{ parameters.component | parseEntityRef | pick('name') }}` ${{ parameters.version }} to ${{ parameters.environment }}, with the settings of the environment before it. Requested by `${{ user.ref }}` with the "Add an environment" template.
 
           Before merging:
 

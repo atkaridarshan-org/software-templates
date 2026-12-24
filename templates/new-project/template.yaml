@@ -139,7 +139,7 @@ spec:
         branchName: add-project-${{ parameters.name }}
         title: "feat: add the project ${{ parameters.name }}"
         description: |
-          Sets up the project `${{ parameters.name }}`: three namespaces with their limits and network rules, an Argo CD project, a Kargo project, and the right to publish addresses. Created by the "New project" template.
+          Sets up the project `${{ parameters.name }}`: three namespaces with their limits and network rules, an Argo CD project, a Kargo project, and the right to publish addresses. Requested by `${{ user.ref }}` with the "New project" template.
 
           Before merging, give the team `${{ parameters.name }}-team` **write** access to this repo. GitHub ignores a code owner without it.
 
@@ -154,7 +154,7 @@ spec:
         branchName: add-project-${{ parameters.name }}
         title: "feat: add the project ${{ parameters.name }}"
         description: |
-          Adds `${{ parameters.name }}` to the catalog, so the templates offer it. Created by the "New project" template.
+          Adds `${{ parameters.name }}` to the catalog, so the templates offer it. Requested by `${{ user.ref }}` with the "New project" template.
 
           Merge this last: once it is merged, people can create services in the project, which needs the [setup](${{ steps.setup.output.remoteUrl }}) to be finished.
         sourcePath: ./catalog
