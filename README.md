@@ -26,7 +26,7 @@ flowchart LR
 
 A project must exist first. **New project** sets one up; see below.
 
-The form asks for the project, a name, a description, whether the service gets a public address, and its environment variables. Everything else follows from the org's conventions: the repo is `<project>-<name>`, the owner is `<project>-team`, and the image, the Helm release and the catalog entry have the same name as the repo.
+The form asks for the project, a name, a description, whether the service gets a public address and under which name, and its environment variables. Everything else follows from the org's conventions: the repo is `<project>-<name>`, the owner is `<project>-team`, and the image, the Helm release and the catalog entry have the same name as the repo.
 
 Some steps are left to people, and the result page lists them:
 
@@ -48,7 +48,7 @@ Values are stored in Git, so the form refuses names that end in `PASSWORD`, `PAS
 
 ## Add an environment
 
-Staging copies the settings of dev, and prod those of staging. The version, the public address and the Kargo pipeline are set for the new environment. Prod's address has no suffix: `<service>.<platform domain>`. Secrets are never in Git, so they must be created in the new namespace first.
+Staging copies the settings of dev, and prod those of staging. The version, the public address and the Kargo pipeline are set for the new environment. The name in the address stays: `<name>-dev.<platform domain>` becomes `<name>-staging`, and in prod only `<name>`. Secrets are never in Git, so they must be created in the new namespace first.
 
 It is for services with their own Kargo pipeline, as created by the template above. The Bookstore backend and frontend share one and already run everywhere.
 
@@ -76,7 +76,7 @@ scripts/test.sh           # needs git, node, helm, yq and actionlint
 scripts/test.sh --image   # also builds the service's image, as CI does
 ```
 
-Five steps, `github:repo:subject`, `github:release:check`, `yaml:update`, `yaml:env` and `file:insert`, are defined in the `backstage` repo. The script does not run the form or the steps. To try those without creating anything, open **Create**, then the menu, then **Manage Templates** in the portal and load the folder into the template editor, which does a dry run.
+Six steps, `github:repo:subject`, `github:release:check`, `yaml:update`, `yaml:env`, `file:insert` and `file:replace`, are defined in the `backstage` repo. The script does not run the form or the steps. To try those without creating anything, open **Create**, then the menu, then **Manage Templates** in the portal and load the folder into the template editor, which does a dry run.
 
 A merged change is live in the portal within a few minutes. It affects later runs only, never existing services.
 
