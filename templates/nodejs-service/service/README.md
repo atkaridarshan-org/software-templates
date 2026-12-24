@@ -28,6 +28,8 @@ npm test
 | `PORT` | `8080` | HTTP port |
 | `APP_VERSION` | set at build time | `X.Y.Z` for a release, `main-<short sha>` for a main build |
 
+When the code reads a new variable, add it to this table. To set one in an environment, use **Change environment variables**, under **Links** on this service's page in the portal.
+
 ## Build and release
 
 - Pull request: tests, and an image build with a vulnerability report.
