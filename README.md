@@ -48,7 +48,7 @@ Values are stored in Git, so the form refuses names that end in `PASSWORD`, `PAS
 
 ## Add an environment
 
-Staging copies the settings of dev, and prod those of staging. The version, the public address and the Kargo pipeline are set for the new environment. The name in the address stays: `<name>-dev.<platform domain>` becomes `<name>-staging`, and in prod only `<name>`. Secrets are never in Git, so they must be created in the new namespace first.
+Staging copies the settings of dev, and prod those of staging. The form also takes environment variables that should have another value there. The version, the public address and the Kargo pipeline are set for the new environment. The name in the address stays: `<name>-dev.<platform domain>` becomes `<name>-staging`, and in prod only `<name>`. Secrets are never in Git, so they must be created in the new namespace first.
 
 It is for services with their own Kargo pipeline, as created by the template above. The Bookstore backend and frontend share one and already run everywhere.
 

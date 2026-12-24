@@ -36,6 +36,26 @@ spec:
           pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
           ui:options:
             patternErrorMessage: Use three numbers, such as 1.0.0
+        env:
+          title: Environment variables that differ here
+          description: All others are copied from the environment before. Values are stored in Git, so never enter a password, token or key.
+          type: array
+          default: []
+          items:
+            type: object
+            required: [name, value]
+            properties:
+              name:
+                title: Name
+                description: "Letters, digits and underscores. Names of secrets are refused: those ending in password, pass, secret, token, key or credentials."
+                type: string
+                maxLength: 100
+                # Refuses names that end like a secret, before the value is stored anywhere
+                pattern: "^(?!.*([Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Ww][Dd]|[Pp][Aa][Ss][Ss]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]|[Kk][Ee][Yy]|[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll][Ss])$)[A-Za-z_][A-Za-z0-9_]*$"
+              value:
+                title: Value
+                type: string
+                maxLength: 1000
 
   steps:
     - id: service
@@ -81,6 +101,15 @@ spec:
         path: ./gitops/apps/${{ steps.service.output.entity.spec.system }}/${{ parameters.environment }}/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
         from: ${{ '-dev.' if parameters.environment == 'staging' else '-staging.' }}${{ environment.parameters.platformDomain }}
         to: ${{ '.' if parameters.environment == 'prod' else '-staging.' }}${{ (environment.parameters.prodDomain or environment.parameters.platformDomain) if parameters.environment == 'prod' else environment.parameters.platformDomain }}
+
+    # After the addresses, so that a value from the form stays as it was entered
+    - id: env
+      name: Set the variables that differ
+      if: ${{ parameters.env }}
+      action: yaml:env
+      input:
+        path: ./gitops/apps/${{ steps.service.output.entity.spec.system }}/${{ parameters.environment }}/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
+        set: ${{ parameters.env }}
 
     - id: delivery
       name: Write the Kargo pipeline
