@@ -28,3 +28,5 @@ Creating a service was a form, but bringing it to staging and prod, or removing 
 ## Later additions
 
 "Change environment variables" follows the same rules: it only opens a pull request, and any member of a project's team can start one.
+
+"Add an environment" also asks for environment variables that differ. It still copies all others, so none is lost.
