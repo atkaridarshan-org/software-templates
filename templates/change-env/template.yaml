@@ -1,0 +1,106 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: change-env
+  title: Change environment variables
+  description: Opens a pull request that adds, changes or removes environment variables of a service in one environment
+  tags: [deployment]
+spec:
+  owner: platform-team
+  type: deployment
+
+  parameters:
+    - title: Which service
+      required: [component, environment]
+      properties:
+        component:
+          title: Service
+          type: string
+          ui:field: EntityPicker
+          ui:options:
+            allowArbitraryValues: false
+            catalogFilter:
+              kind: Component
+              spec.type: [service, website]
+        environment:
+          title: Environment
+          description: The other environments keep their values
+          type: string
+          enum: [dev, staging, prod]
+          default: dev
+    - title: What to change
+      description: Variables you do not list stay as they are. Values are stored in Git, so never enter a password, token or key.
+      properties:
+        set:
+          title: Add or change
+          type: array
+          default: []
+          items:
+            type: object
+            required: [name, value]
+            properties:
+              name:
+                title: Name
+                description: "Letters, digits and underscores. Names of secrets are refused: those ending in password, pass, secret, token, key or credentials."
+                type: string
+                maxLength: 100
+                # Refuses names that end like a secret, before the value is stored anywhere
+                pattern: "^(?!.*([Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Ww][Dd]|[Pp][Aa][Ss][Ss]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]|[Kk][Ee][Yy]|[Cc][Rr][Ee][Dd][Ee][Nn][Tt][Ii][Aa][Ll][Ss])$)[A-Za-z_][A-Za-z0-9_]*$"
+              value:
+                title: Value
+                type: string
+                maxLength: 1000
+        remove:
+          title: Remove
+          description: Names of variables the service no longer needs
+          type: array
+          default: []
+          items:
+            type: string
+            pattern: "^[A-Za-z_][A-Za-z0-9_]*$"
+
+  steps:
+    - id: service
+      name: Look up the service
+      action: catalog:fetch
+      input:
+        entityRef: ${{ parameters.component }}
+
+    - id: values
+      name: Get the current settings
+      action: fetch:plain:file
+      input:
+        url: https://github.com/atkaridarshan-org/platform-gitops/blob/main/apps/${{ steps.service.output.entity.spec.system }}/${{ parameters.environment }}/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
+        targetPath: ./gitops/apps/${{ steps.service.output.entity.spec.system }}/${{ parameters.environment }}/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
+
+    - id: change
+      name: Change the variables
+      action: yaml:env
+      input:
+        path: ./gitops/apps/${{ steps.service.output.entity.spec.system }}/${{ parameters.environment }}/${{ parameters.component | parseEntityRef | pick('name') }}/values.yaml
+        set: ${{ parameters.set }}
+        remove: ${{ parameters.remove }}
+
+    - id: deploy
+      name: Open the pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=atkaridarshan-org&repo=platform-gitops
+        # A service can have several of these open, so each run has its own branch
+        branchName: env-${{ parameters.component | parseEntityRef | pick('name') }}-${{ parameters.environment }}-${{ context.task.id | truncate(8, true, '') }}
+        title: "feat: change environment variables of ${{ parameters.component | parseEntityRef | pick('name') }} in ${{ parameters.environment }}"
+        description: |
+          Changes environment variables of `${{ parameters.component | parseEntityRef | pick('name') }}` in ${{ parameters.environment }}. Requested by `${{ user.ref }}` with the "Change environment variables" template.
+
+          Before merging, check that no value is a password, token or key, and that `PORT` still matches `containerPort`. Merging replaces the pods one by one, so the service keeps running. Reverting brings the old values back.
+        sourcePath: ./gitops
+
+  output:
+    links:
+      - title: Pull request
+        icon: github
+        url: ${{ steps.deploy.output.remoteUrl }}
+    text:
+      - title: What to do next
+        content: |
+          Nothing has changed yet. Check the pull request, then merge it. Argo CD restarts the service with the new values within a few minutes.

@@ -10,6 +10,7 @@ Owned by `platform-team` and shared by every project in `atkaridarshan-org`.
 |---|---|
 | [New project](templates/new-project) | Pull requests that set up a project: its namespaces, Argo CD and Kargo projects and network rules in `platform-gitops`, and its catalog entry in `.github` |
 | [New Node.js service](templates/nodejs-service) | A public repo with a small HTTP service, tests, Dockerfile, CI, docs, an API description and `catalog-info.yaml`; pull requests that add its image repository to `infra-live` and deploy it to dev through `platform-gitops`; an entry in the catalog |
+| [Change environment variables](templates/change-env) | A pull request that adds, changes or removes environment variables of a service in one environment |
 | [Add an environment](templates/add-environment) | A pull request that brings a service to staging or prod, with the settings of the environment before it |
 | [Retire a service](templates/retire-service) | Pull requests that remove a service from every environment and take away its image repository |
 
@@ -25,7 +26,7 @@ flowchart LR
 
 A project must exist first. **New project** sets one up; see below.
 
-The form asks for the project, a name, a description and whether the service gets a public address. Everything else follows from the org's conventions: the repo is `<project>-<name>`, the owner is `<project>-team`, and the image, the Helm release and the catalog entry have the same name as the repo.
+The form asks for the project, a name, a description, whether the service gets a public address, and its environment variables. Everything else follows from the org's conventions: the repo is `<project>-<name>`, the owner is `<project>-team`, and the image, the Helm release and the catalog entry have the same name as the repo.
 
 Some steps are left to people, and the result page lists them:
 
@@ -38,6 +39,12 @@ Only dev is set up. Staging and prod run releases, so they are added after the f
 ## New project
 
 Create the project's GitHub team first, because the template stops when the portal does not know `<project>-team`. It then opens two pull requests. `platform-team` merges the one on `platform-gitops`, gives Kargo its Git credentials, and merges the one on `.github` last, because that one makes the other templates offer the project. `docs/add-a-project.md` in `platform-gitops` explains every step.
+
+## Change environment variables
+
+Changes only the variables that are listed, in one environment, and works for every service in `platform-gitops`. Merging the pull request restarts the service with the new values. The pull request says who asked for it.
+
+Values are stored in Git, so the form refuses names that end in `PASSWORD`, `PASSWD`, `PASS`, `SECRET`, `TOKEN`, `KEY` or `CREDENTIALS`. It cannot recognise a secret under another name. Those belong in a Kubernetes Secret.
 
 ## Add an environment
 
@@ -69,7 +76,7 @@ scripts/test.sh           # needs git, node, helm, yq and actionlint
 scripts/test.sh --image   # also builds the service's image, as CI does
 ```
 
-Four steps, `github:repo:subject`, `github:release:check`, `yaml:update` and `file:insert`, are defined in the `backstage` repo. The script does not run the form or the steps. To try those without creating anything, open **Create**, then the menu, then **Manage Templates** in the portal and load the folder into the template editor, which does a dry run.
+Five steps, `github:repo:subject`, `github:release:check`, `yaml:update`, `yaml:env` and `file:insert`, are defined in the `backstage` repo. The script does not run the form or the steps. To try those without creating anything, open **Create**, then the menu, then **Manage Templates** in the portal and load the folder into the template editor, which does a dry run.
 
 A merged change is live in the portal within a few minutes. It affects later runs only, never existing services.
 

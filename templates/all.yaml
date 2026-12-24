@@ -8,5 +8,6 @@ spec:
   targets:
     - ./new-project/template.yaml
     - ./nodejs-service/template.yaml
+    - ./change-env/template.yaml
     - ./add-environment/template.yaml
     - ./retire-service/template.yaml
