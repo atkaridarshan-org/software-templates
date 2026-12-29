@@ -32,7 +32,7 @@ When the code reads a new variable, add it to this table. To set one in an envir
 
 ## Build and release
 
-- Pull request: tests, and an image build with a vulnerability report.
+- Pull request: tests, and an image build that fails on a [critical vulnerability with a fix](https://github.com/atkaridarshan-org/ci-workflows#when-a-vulnerability-blocks-a-build).
 - Merge to `main`: publishes the signed image `${{ values.name }}:main-<short sha>`, for dev.
 - Tag `vX.Y.Z`: publishes `${{ values.name }}:X.Y.Z`, for staging and prod.
 
