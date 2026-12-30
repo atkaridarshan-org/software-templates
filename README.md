@@ -16,13 +16,10 @@ Owned by `platform-team` and shared by every project in `atkaridarshan-org`.
 
 ## New Node.js service
 
-```mermaid
-flowchart LR
-  form[Form in the portal] --> repo[New repo]
-  repo --> pr[Pull requests on infra-live and platform-gitops]
-  pr --> catalog[Catalog entry]
-  catalog --> manual[Steps for people]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/new-service-dark.svg">
+  <img src="docs/images/new-service-light.svg" alt="One form in the portal creates a repo with code, CI and docs, opens pull requests on infra-live and platform-gitops, and adds the service to the catalog. The first CI run fails, because the image has no place yet. Then people do three steps in order: platform-team merges the infra-live pull request and applies it, someone runs CI again, and someone merges the platform-gitops pull request. Argo CD then starts the service in dev." width="100%">
+</picture>
 
 A project must exist first. **New project** sets one up; see below.
 
